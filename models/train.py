@@ -341,9 +341,7 @@ def write_combined_training_report(
             if r["elapsed_seconds"] is not None:
                 f.write(f"Model time: {r['elapsed_seconds']:.2f} seconds\n")
             for key, label in (
-                ("calibration_seconds", "Test calibration plots"),
                 ("training_seconds", "Final model fitting"),
-                ("evaluation_seconds", "Held-out prediction and metrics"),
                 ("bootstrap_seconds", "Bootstrap uncertainty"),
             ):
                 if key in r["timings"]:

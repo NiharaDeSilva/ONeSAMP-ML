@@ -14,7 +14,7 @@ from statistics import statisticsClass
 import models.train as train
 import models.model_utils as model_utils
 
-from config import configClass, OUTPUT_PATH, BASE_PATH, POPULATION_GENERATOR, TEMP_DIR
+from config import configClass, OUTPUT, OUTPUT_PATH, BASE_PATH, POPULATION_GENERATOR, TEMP_DIR, PLOT_DIR
 
 NUMBER_OF_STATISTICS = 5
 t = 1
@@ -24,6 +24,14 @@ DEBUG = 0  ## BOUCHER: Change this to 1 for debuggin mode
 
 temp_dir = TEMP_DIR
 output_path = OUTPUT_PATH
+
+
+def prepare_run_directories(input_file):
+    """Validate the input before creating the configured output directories."""
+    if not os.path.isfile(input_file) or not os.access(input_file, os.R_OK):
+        raise ValueError(f"Input GENEPOP file is missing or unreadable: {input_file}")
+    for path in (OUTPUT, OUTPUT_PATH, TEMP_DIR, PLOT_DIR):
+        os.makedirs(path, exist_ok=True)
 
 
 def getName(filename):
@@ -175,6 +183,12 @@ if (args.o):
 else:
     print("WARNING:main: No filename provided.  Using oneSampIn", file=sys.stderr)
 
+if __name__ == "__main__":
+    try:
+        prepare_run_directories(fileName)
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))
+
 if (DEBUG):
     print("Start calculation of statistics for input population")
 
@@ -312,12 +326,10 @@ def processRandomPopulation(x):
     return textList
 
 
-os.makedirs(temp_dir, exist_ok=True)
-
 def generate_all_pop_results():
     results_list = []
     ctx = multiprocessing.get_context("spawn")
-    with concurrent.futures.ProcessPoolExecutor(max_workers=16, mp_context=ctx) as executor:
+    with concurrent.futures.ProcessPoolExecutor(max_workers=4, mp_context=ctx) as executor:
         for result in executor.map(processRandomPopulation, range(numOneSampTrials)):
             results_list.append(result)
 
@@ -346,6 +358,9 @@ if __name__ == "__main__":
     def ensure_all_pop_stats(path):
         if os.path.exists(path):
             return 0.0
+        if not os.path.isfile(POPULATION_GENERATOR) or not os.access(POPULATION_GENERATOR, os.X_OK):
+            parser.error(f"Population generator is missing or not executable: {POPULATION_GENERATOR}")
+        os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
         simulation_start = time.time()
         results = generate_all_pop_results()
         write_all_pop_stats(results, path)

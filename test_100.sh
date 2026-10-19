@@ -17,7 +17,7 @@ pwd; hostname; date
 
 PROJECT_DIR="/blue/boucher/suhashidesilva/2025/Revision/ONeSAMP_ML"
 cd "$PROJECT_DIR" || exit 1
-mkdir -p log_files
+mkdir -p log_files || exit 1
 
 #module load R/4.1
 module load conda
@@ -28,7 +28,6 @@ which python
 python -c "import matplotlib; print('matplotlib OK')"
 
 
-chmod +rwx "$PROJECT_DIR/build/OneSamp"
 #export PYTHONPATH=$PYTHONPATH:/blue/boucher/suhashidesilva/2025/WFsim/
 
 echo "Running plot script on multiple CPU cores"
@@ -40,15 +39,35 @@ echo "Running plot script on multiple CPU cores"
 folder="$PROJECT_DIR/data_100/samples/1000"
 output="$PROJECT_DIR/Final/output_ml_100"
 memory_output="$PROJECT_DIR/Final/memory_reports"
-MODE="infer"      # train | infer
+MODE="infer"      # train | infer | infer-point
 MODELS="all"      # all | rf | xb | ls | rd | comma-separated, e.g. rf,xb
 ALLPOPSTATS=""    # Optional: set a fixed allPopStats path, or leave empty to use the default path from main.py
 
-mkdir -p "$output"
-mkdir -p "$memory_output"
+if [ ! -d "$folder" ]; then
+    echo "ERROR: Input data folder does not exist: $folder" >&2
+    exit 1
+fi
+shopt -s nullglob
+input_files=()
+for file in "$folder"/*; do
+    if [ -f "$file" ]; then
+        if [ ! -r "$file" ]; then
+            echo "ERROR: Input file is not readable: $file" >&2
+            exit 1
+        fi
+        input_files+=("$file")
+    fi
+done
+if [ "${#input_files[@]}" -eq 0 ]; then
+    echo "ERROR: No input files found in: $folder" >&2
+    exit 1
+fi
+
+# The shell owns folders used for redirection; Python creates configured outputs.
+mkdir -p "$output" "$memory_output" || exit 1
 
 #Iterate through the files in the folder
-for file in "$folder"/*; do
+for file in "${input_files[@]}"; do
     if [ -f "$file" ]; then
         filename=$(basename -- "$file")
         filename_no_extension="${filename%.*}"
@@ -58,8 +77,13 @@ for file in "$folder"/*; do
         if [ -n "$ALLPOPSTATS" ]; then
             cmd+=(--allpopstats "$ALLPOPSTATS")
         fi
-        /usr/bin/time -v "${cmd[@]}" > "$output_file" 2> "$memory_file"
-        echo "Processed $file and saved output to $output_file"
+        if [ "$MODE" = "train" ]; then
+            /usr/bin/time -v "${cmd[@]}" > /dev/null 2> "$memory_file" || exit 1
+            echo "Processed $file in train mode"
+        else
+            /usr/bin/time -v "${cmd[@]}" > "$output_file" 2> "$memory_file" || exit 1
+            echo "Processed $file and saved output to $output_file"
+        fi
         echo "Memory report saved to $memory_file"
     fi
 done

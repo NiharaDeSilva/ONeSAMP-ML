@@ -70,10 +70,10 @@ Important settings:
 
 ```python
 BASE_PATH = "/path/to/ONeSAMP_ML"
-OUTPUT = os.path.join(BASE_PATH, "Final")
-OUTPUT_PATH = os.path.join(OUTPUT, "output_ml_100")
+OUTPUT = os.path.join(BASE_PATH, "output")
+OUTPUT_PATH = os.path.join(OUTPUT, "output_70")
 TEMP_DIR = os.path.join(BASE_PATH, "temp")
-PLOT_DIR = os.path.join(OUTPUT, "plots_ml_100")
+PLOT_DIR = os.path.join(OUTPUT, "plots_70")
 POPULATION_GENERATOR = os.path.join(BASE_PATH, "build", "OneSamp")
 ```
 
@@ -84,25 +84,25 @@ POPULATION_GENERATOR = os.path.join(BASE_PATH, "build", "OneSamp")
 Train all models. If the default `allPopStats` file does not already exist, ONeSAMP_ML generates it first:
 
 ```bash
-python main.py --mode train --o data_100/genePop100x1000_1 --s 1000
+python main.py --mode train --o data_70/genePop100x1000_1 --s 1000
 ```
 
 Train all models using an existing `allPopStats` file:
 
 ```bash
-python main.py --mode train --o data_100/genePop100x1000_1 --allpopstats /path/to/allPopStats_genePop100x1000_1
+python main.py --mode train --o data_70/genePop100x1000_1 --allpopstats /path/to/allPopStats_genePop100x1000_1
 ```
 
 Run inference with all available trained models:
 
 ```bash
-python main.py --mode infer --o data_100/genePop100x1000_1 --allpopstats /path/to/allPopStats_genePop100x1000_1
+python main.py --mode infer --o data_70/genePop100x1000_1 --allpopstats /path/to/allPopStats_genePop100x1000_1
 ```
 
 Run point-only inference (no `--allpopstats` needed):
 
 ```bash
-python main.py --mode infer-point --o data_100/genePop100x1000_1 --models all
+python main.py --mode infer-point --o data_70/genePop100x1000_1 --models all
 ```
 
 This prints each saved model's `point_estimate`. Lasso and Ridge also require the saved scaler.
@@ -110,8 +110,8 @@ This prints each saved model's `point_estimate`. Lasso and Ridge also require th
 Train or infer with selected models only:
 
 ```bash
-python main.py --mode train --models rf,xb --o data_100/genePop100x1000_1 --allpopstats /path/to/allPopStats_genePop100x1000_1
-python main.py --mode infer --models ls,rd --o data_100/genePop100x1000_1 --allpopstats /path/to/allPopStats_genePop100x1000_1
+python main.py --mode train --models rf,xb --o data_70/genePop100x1000_1 --allpopstats /path/to/allPopStats_genePop100x1000_1
+python main.py --mode infer --models ls,rd --o data_70/genePop100x1000_1 --allpopstats /path/to/allPopStats_genePop100x1000_1
 ```
 
 ## Model Selection
@@ -175,6 +175,22 @@ Prepare a population dataset in GENEPOP format.
 ### 2. Configure paths
 
 Edit `config.py` so `BASE_PATH`, `OUTPUT_PATH`, `TEMP_DIR`, `PLOT_DIR`, and `POPULATION_GENERATOR` match your local or cluster environment.
+
+At startup, `main.py` validates that the input GENEPOP file exists and is readable,
+then creates `OUTPUT`, `OUTPUT_PATH`, `TEMP_DIR`, and `PLOT_DIR` if needed.
+Input data folders are never created automatically. The population generator must
+exist and be executable when training needs to generate new reference statistics.
+The optional `SCALAR_PATH` is unused and is not created.
+
+You can run the Python commands below directly from the project directory after
+activating your Python environment; no batch script is required. Training saves
+its report directly in `OUTPUT`, so stdout redirection is unnecessary.
+
+For batch runs, `test_100.sh` checks that the data folder contains readable files
+and creates its output and memory-report folders. Before submitting a Slurm job,
+create the directory specified in `#SBATCH --output` (for example,
+`mkdir -p /path/to/ONeSAMP_ML/log_files`), then run `sbatch test_100.sh`.
+Slurm opens that log before the script starts.
 
 ### 3. Train model files
 

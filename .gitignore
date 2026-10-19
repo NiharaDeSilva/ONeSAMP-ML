@@ -1,11 +1,11 @@
 # Ignore output directories
-output/
 models/plots
-plots*
-output*
+# plots*
+output_test*
+output_tuning*
 samples*
-data_*
-output_*
+# data_*
+output*
 plots_*
 statCal_files
 Final/
